@@ -1,4 +1,4 @@
-const VER = 'home-site-v12';
+const VER = 'home-site-v13';
 const CORE = ['./', './index.html', './images/wallpaper.jpg', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VER).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
