@@ -1,0 +1,895 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>홈 화면</title>
+<meta name="description" content="아이폰 홈 화면과 삼성 홈 화면을 전체 화면으로 보고, 사이트를 앱처럼 홈 화면에 추가할 수 있는 페이지">
+<meta name="theme-color" content="#2b2a28">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="홈 화면">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Song+Myung&family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#2b2a28;--muted:#77716a;--bg:#ece8df;--card:#fbf9f4;--line:#d8d1c3;--accent:#5b6e4c;
+  --sans:'Noto Sans KR',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
+  --serif:'Song Myung','Gowun Dodum',serif;
+  --paper:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.2 0 0 0 0 0.16 0 0 0 0 0.1 0 0 0 .22 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#2b2a28;color:var(--ink);font-family:var(--sans);overflow:hidden;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button,input,textarea{font:inherit}
+button{cursor:pointer}
+a{color:inherit}
+
+.screen{position:fixed;inset:0;display:none;overflow:hidden}
+.screen.on{display:block}
+
+/* ============ 1. 선택 화면 ============ */
+#choose{background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px 18px}
+#choose.on{display:flex}
+#choose h1{margin:0;font-family:var(--serif);font-weight:400;font-size:24px;text-align:center}
+#choose .sub{margin:0;font-size:13.5px;color:var(--muted);text-align:center;line-height:1.6}
+.picks{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:min(560px,100%)}
+.pick{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px 12px 14px;display:flex;flex-direction:column;align-items:center;gap:12px;box-shadow:0 2px 10px rgba(60,40,20,.08)}
+.pick:active{transform:scale(.98)}
+.pick b{font-size:15.5px}
+.pick small{font-size:12px;color:var(--muted)}
+.mini{width:112px;height:198px;border-radius:18px;background:url('images/wallpaper.jpg') center/cover;position:relative;overflow:hidden;box-shadow:0 0 0 4px #1d1d21,0 6px 16px rgba(0,0,0,.25)}
+.mini::before{content:"";position:absolute;inset:0;background:rgba(0,0,0,.05)}
+.mini .mw{position:absolute;left:10px;right:10px;top:26px;height:50px;border-radius:12px;background:rgba(255,255,255,.35)}
+.mini .mg{position:absolute;left:12px;right:12px;top:92px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.mini .mg i{height:16px;border-radius:5px;background:rgba(255,255,255,.85)}
+.mini .md{position:absolute;left:8px;right:8px;bottom:10px;height:30px;border-radius:14px;background:rgba(255,255,255,.3)}
+.mini.sam .mw{border-radius:16px}
+.mini.sam .mg i{border-radius:7px}
+.mini.sam .msb{position:absolute;left:10px;right:10px;bottom:48px;height:14px;border-radius:8px;background:#fff}
+.mini.ios .mg i{border-radius:4px}
+.dyn{position:absolute;top:6px;left:50%;transform:translateX(-50%);width:34px;height:9px;border-radius:6px;background:#000}
+.guide-link{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:11px 18px;font-size:14.5px;font-weight:500;box-shadow:0 2px 8px rgba(60,40,20,.08)}
+.guide-link:active{transform:scale(.98)}
+
+/* ============ 2. 로그인 화면 ============ */
+#login{background:var(--bg);display:none;align-items:center;justify-content:center;padding:24px 18px}
+#login.on{display:flex}
+.lcard{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:26px 22px 22px;width:min(380px,100%);display:grid;gap:12px;box-shadow:0 4px 18px rgba(60,40,20,.1)}
+.lcard h2{margin:0;font-family:var(--serif);font-weight:400;font-size:22px;text-align:center}
+.lcard .sub{margin:0 0 4px;font-size:13px;color:var(--muted);text-align:center;line-height:1.6}
+.lcard label{display:grid;gap:6px;font-size:13px;color:var(--muted)}
+.lcard input{font-size:16px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:#fff;color:var(--ink);width:100%}
+.lcard .err{margin:0;min-height:18px;font-size:13px;color:#a33d2f;text-align:center}
+.btn{border:0;border-radius:14px;padding:13px 16px;background:var(--accent);color:#fff;font-weight:700;font-size:15px;width:100%}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.red{background:#fff;color:#a33d2f;border:1px solid var(--line)}
+.lrow{display:flex;gap:8px}
+.lrow .btn{width:auto;flex:1}
+
+/* ============ 3. 설치 안내 화면 ============ */
+#guide{background:var(--bg);display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(var(--sat) + 16px) 18px calc(var(--sab) + 30px)}
+#guide.on{display:block}
+.gwrap{width:min(560px,100%);margin:0 auto;display:grid;gap:14px}
+.ghead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ghead h1{margin:0;font-family:var(--serif);font-weight:400;font-size:21px}
+.ghead .btn{width:auto;font-size:13.5px;padding:9px 14px}
+.gtabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gtabs button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:14px;padding:12px;font-size:15px;font-weight:500}
+.gtabs button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.gcard{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px 18px 16px;box-shadow:0 2px 10px rgba(60,40,20,.06)}
+.gcard h2{margin:0 0 4px;font-size:17px}
+.gcard .gn{margin:0 0 12px;font-size:12.5px;color:var(--muted);line-height:1.6}
+.gsteps{margin:0;padding:0;list-style:none;display:grid;gap:12px;counter-reset:st}
+.gsteps li{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:start;counter-increment:st}
+.gsteps li::before{content:counter(st);width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:13.5px;font-weight:700}
+.gsteps b{display:block;font-size:15px;margin:3px 0 3px}
+.gsteps span{font-size:13.5px;color:#5a544c;line-height:1.6;word-break:keep-all}
+.gnote{font-size:12.5px;color:var(--muted);line-height:1.6;margin:0;padding:0 4px}
+
+/* ============ 4. 전체 홈 화면 (아이폰 · 삼성 실물 화면 기준) ============ */
+#home{background:#2b2a28 url('images/wallpaper.jpg') center/cover no-repeat;color:#fff;display:none;left:50%;transform:translateX(-50%);width:min(100vw,430px);top:0;bottom:0;height:100vh;height:100dvh;max-width:100vw;font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',system-ui,sans-serif}
+html.on-home{background:#2b2a28 url('images/wallpaper.jpg') center center/cover no-repeat}
+html.on-home body{background:transparent}
+#home.on{display:block}
+#home::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.12),rgba(0,0,0,0) 20%,rgba(0,0,0,0) 72%,rgba(0,0,0,.14));pointer-events:none;z-index:1}
+.island{pointer-events:none;position:absolute;top:calc(var(--sat) + 11px);left:50%;transform:translateX(-50%);width:126px;height:37px;border-radius:20px;background:#000;z-index:5;display:none}
+.punch{pointer-events:none;position:absolute;top:calc(var(--sat) + 12px);left:50%;transform:translateX(-50%);width:15px;height:15px;border-radius:50%;background:#000;z-index:5;display:none}
+#home.ios .island{display:block}
+#home.sam .punch{display:block}
+
+/* 상태바 */
+.status{position:absolute;top:0;left:0;right:0;height:calc(var(--sat) + 54px);padding:calc(var(--sat) + 12px) 30px 0 44px;display:flex;align-items:flex-start;justify-content:space-between;z-index:4;font-weight:600;cursor:pointer}
+#home.sam .status{height:calc(var(--sat) + 46px);padding:calc(var(--sat) + 10px) 18px 0 24px;align-items:flex-start}
+.clk{font-size:17px;letter-spacing:-.01em;line-height:20px}
+#home.sam .clk{font-size:15.5px;font-weight:600}
+.sicons{display:flex;gap:5px;align-items:center;font-size:13px;font-weight:600;line-height:20px;height:20px}
+.sicons svg{display:block;fill:#fff}
+.bpct{display:none;font-size:14px;font-weight:600}
+#home.sam .bpct{display:inline}
+#home.sam .sicons .batteryIcon{display:none}
+.optag{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 52px);font-size:11px;background:rgba(0,0,0,.45);padding:3px 9px;border-radius:10px;z-index:4;display:none}
+#home.op .optag{display:block}
+
+/* 페이지 영역 */
+.pages{position:absolute;top:calc(var(--sat) + 60px);left:0;right:0;bottom:calc(var(--sab) + 188px);display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;z-index:2}
+.pages::-webkit-scrollbar{display:none}
+.page{flex:0 0 100%;scroll-snap-align:start;padding:6px 22px 0;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:max-content;row-gap:20px;column-gap:0;align-content:start;height:100%;overflow:hidden;justify-items:center}
+
+/* 삼성: 5열 · 5행 (One UI 홈 격자) */
+#home.sam .pages{top:calc(var(--sat) + 52px);bottom:calc(var(--sab) + 232px)}
+#home.sam .page{grid-template-columns:repeat(5,1fr);grid-auto-rows:minmax(0,1fr);row-gap:0;padding:6px 8px 0;height:100%;align-content:stretch;justify-items:center}
+#home.sam .page .app{width:100%}
+
+/* 앱 */
+.app{display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;color:#fff;font-size:11px;font-weight:500;letter-spacing:-.01em;text-shadow:0 1px 2px rgba(0,0,0,.35);min-width:0;position:relative;-webkit-touch-callout:none;width:76px}
+#home.sam .app{justify-content:center;gap:5px}
+.ic{position:relative;width:60px;height:60px;display:grid;place-items:center;background-color:var(--c);color:#fff;font-family:var(--sans,'Noto Sans KR',sans-serif);font-size:22px;font-weight:600;line-height:1;box-shadow:0 2px 6px rgba(0,0,0,.14);transition:transform .12s;overflow:hidden}
+.app:active .ic{transform:scale(.92)}
+#home.ios .ic{border-radius:14px}
+#home.sam .ic{width:60px;height:60px;border-radius:17px}
+.app .nm{max-width:76px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.badge{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#ff3b30;color:#fff;font-family:var(--sans);font-size:12px;font-weight:600;display:grid;place-items:center;text-shadow:none;letter-spacing:0;z-index:2;box-shadow:0 0 0 2px #2b2a28}
+#home.sam .badge{background:#ea3c4e}
+.add .ic{background-color:rgba(255,255,255,.22);box-shadow:inset 0 0 0 1.2px rgba(255,255,255,.5);font-size:30px;font-weight:300}
+
+/* 위젯: 아이폰은 달력 카드(2x2), 삼성은 시계 · 메모 (가로 전체) */
+.widget{overflow:hidden;color:#1c1c1e;margin:0;min-width:0;width:100%}
+#home.ios .widget{grid-column:span 2;grid-row:span 2;background:rgba(255,255,255,.94);border-radius:22px;padding:14px 14px 12px;display:flex;flex-direction:column;box-shadow:0 2px 8px rgba(0,0,0,.12);backdrop-filter:none}
+#home.sam .widget{grid-column:span 5;grid-row:span 2;background:transparent;color:#fff;padding:14px 10px 0;display:flex;flex-direction:column;justify-content:flex-start;text-shadow:0 1px 3px rgba(0,0,0,.25)}
+.widget .wd{font-size:12px;font-weight:600;line-height:1.2}
+.widget .wt{font-weight:300;letter-spacing:-.02em;line-height:1}
+#home.ios .widget .wd{order:-1;color:#ff3b30;font-size:13px;font-weight:600;margin-bottom:2px}
+#home.ios .widget .wt{font-size:58px;font-weight:300;color:#1c1c1e}
+#home.sam .widget .wt{font-size:58px;font-weight:200}
+#home.sam .widget .wd{font-size:14px;font-weight:500;opacity:.9;margin-top:6px}
+.widget .memo{margin-top:auto;font-family:var(--sans);font-size:12px;line-height:1.45;outline:none;word-break:keep-all;min-height:18px;max-height:42px;overflow:hidden;border-radius:0}
+#home.ios .widget .memo{color:#8e8e93;padding:0;background:none;font-size:12px;margin-top:6px}
+#home.sam .widget .memo{margin-top:12px;background:rgba(255,255,255,.22);color:#fff;border-radius:16px;padding:9px 12px;font-size:13px;max-height:none}
+
+/* 점 · 검색 · 도크 · 내비게이션 */
+.dots{position:absolute;left:0;right:0;bottom:calc(var(--sab) + 170px);display:flex;justify-content:center;gap:8px;z-index:3}
+.dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.5)}
+.dots i.on{background:#fff}
+#home.sam .dots{bottom:calc(var(--sab) + 240px)}
+
+.dock{position:absolute;left:12px;right:12px;bottom:calc(var(--sab) + 12px);height:96px;border-radius:36px;background:rgba(255,255,255,.22);backdrop-filter:blur(22px) saturate(1.2);-webkit-backdrop-filter:blur(22px) saturate(1.2);display:grid;grid-template-columns:repeat(4,1fr);place-items:center;z-index:3}
+.dock .app .nm{display:none}
+.dock .app{gap:0}
+#home.sam .dock{display:none}
+
+.sdock{position:absolute;left:14px;right:14px;bottom:calc(var(--sab) + 150px);height:72px;display:none;grid-template-columns:repeat(4,1fr);place-items:center;z-index:3}
+#home.sam .sdock{display:grid}
+.sdock .app .nm{display:none}
+.sdock .app{gap:0}
+.sdock .ic{width:58px;height:58px;border-radius:17px}
+
+.sbar{position:absolute;z-index:3;display:flex;align-items:center;color:#fff}
+/* 아이폰: 가운데 반투명 검색 알약 */
+#home.ios .sbar{left:50%;transform:translateX(-50%);bottom:calc(var(--sab) + 118px);height:36px;width:122px;border-radius:18px;background:rgba(255,255,255,.28);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);justify-content:center;gap:5px;font-size:14px;font-weight:500}
+#home.ios .sbar .sbar-sam{display:none}
+#home.ios .sbar svg{width:14px;height:14px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round}
+/* 삼성: 흰색 구글 검색창 */
+#home.sam .sbar{left:18px;right:18px;transform:none;bottom:calc(var(--sab) + 84px);height:52px;border-radius:26px;background:#fff;color:#5f6368;padding:0 16px 0 18px;gap:14px;box-shadow:0 2px 10px rgba(0,0,0,.12);font-size:15px;text-shadow:none}
+#home.sam .sbar .sbar-ios{display:none}
+#home.sam .sbar .gl{font-family:Arial,sans-serif;font-weight:700;font-size:19px;letter-spacing:-.5px;line-height:1}
+#home.sam .sbar .gl b{color:#4285f4}#home.sam .sbar .gl i{font-style:normal;color:#ea4335}#home.sam .sbar .gl em{font-style:normal;color:#fbbc05}#home.sam .sbar .gl s{text-decoration:none;color:#34a853}
+#home.sam .sbar .sbar-txt{flex:1;color:#9aa0a6}
+#home.sam .sbar svg{width:22px;height:22px}
+.sbar .mic{margin-left:0}
+
+.navbar{position:absolute;left:0;right:0;bottom:var(--sab);height:50px;display:none;justify-content:space-around;align-items:center;padding:0 56px;z-index:6}
+#home.sam .navbar{display:flex}
+.navbar svg{display:block;width:22px;height:22px;stroke:#fff;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round;opacity:.95}
+
+.homebar{position:absolute;bottom:calc(var(--sab) + 7px);left:50%;transform:translateX(-50%);width:136px;height:5px;border-radius:3px;background:#fff;opacity:.92;z-index:6;display:none}
+#home.ios .homebar{display:block}
+
+/* 상태바 시트 */
+.sheet{position:fixed;inset:0;background:rgba(20,18,14,.45);display:none;align-items:flex-end;justify-content:center;z-index:40}
+.sheet.on{display:flex}
+.sheet .sb{background:var(--card);width:min(430px,100%);border-radius:22px 22px 0 0;padding:14px 16px calc(16px + var(--sab));display:grid;gap:8px}
+.sheet .sb h3{margin:0 0 4px;font-size:15px;text-align:center}
+.sheet .sb button{border:1px solid var(--line);background:#fff;border-radius:14px;padding:12px;font-size:15px;color:var(--ink)}
+.sheet .sb button.red{color:#a33d2f}
+
+/* 모달 */
+.modal{position:fixed;inset:0;background:rgba(30,26,20,.45);display:none;align-items:center;justify-content:center;padding:18px;z-index:50}
+.modal.on{display:flex}
+.box{background:#fff;border-radius:20px;padding:20px;width:min(360px,100%);display:grid;gap:10px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.box h3{margin:0 0 2px;font-size:17px}
+.box label{font-size:13px;color:var(--muted);display:grid;gap:5px}
+.box input{font:inherit;font-size:15px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--ink);background:#fbfbfd;width:100%}
+.box .err{margin:0;min-height:18px;font-size:13px;color:#a33d2f}
+.box .row{display:flex;gap:8px;justify-content:flex-end;margin-top:4px}
+.box .row .btn{width:auto}
+.sw{display:flex;gap:8px;flex-wrap:wrap}
+.sw button{width:28px;height:28px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.sw button.on{box-shadow:0 0 0 2px var(--ink)}
+#toast{position:fixed;left:50%;bottom:calc(var(--sab) + 28px);transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 16px;border-radius:12px;font-size:14px;z-index:60;max-width:90%;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.25);display:none}
+
+/* ============ 5. 운영자 화면 ============ */
+#op{background:var(--bg);display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(var(--sat) + 14px) 16px calc(var(--sab) + 30px)}
+#op.on{display:block}
+.ophead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:8px}
+.ophead h1{margin:0;font-family:var(--serif);font-weight:400;font-size:20px}
+.ophead .btn{width:auto;padding:9px 14px;font-size:13.5px}
+.oppanel{width:min(760px,100%);margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.oppanel .sub{font-size:12.5px;color:var(--muted);margin:0 0 12px;line-height:1.6}
+.warn{font-size:12.5px;color:#a33d2f;background:#fbeeea;border-radius:10px;padding:9px 11px;margin:0 0 12px;line-height:1.5}
+.orow{display:grid;grid-template-columns:1.1fr 2fr .7fr .7fr auto;gap:8px;align-items:center;padding:10px 0;border-top:1px dashed var(--line)}
+.orow input{font:inherit;font-size:13.5px;border:1px solid var(--line);border-radius:10px;padding:8px 9px;background:#fbfaf6;min-width:0;width:100%}
+.orow input[type=color]{padding:3px;height:36px}
+.orow .chk{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:4px;white-space:nowrap}
+.orow .sm{font:inherit;font-size:12px;border:1px solid var(--line);background:#fff;border-radius:9px;padding:6px 9px;color:#a33d2f}
+.op-cols{display:grid;grid-template-columns:1.1fr 2fr .7fr .7fr auto;gap:8px;font-size:11.5px;color:var(--muted);padding:0 0 4px}
+.op-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.op-actions .btn{width:auto;font-size:13.5px;padding:10px 14px}
+@media (max-width:620px){.orow,.op-cols{grid-template-columns:1fr 1fr}.op-cols{display:none}.orow .sm{justify-self:start}}
+
+.ic.img{background:none;background-image:none;box-shadow:0 3px 8px rgba(30,22,10,.25);overflow:hidden}
+.ic.img::after{display:none}
+.ic.img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.op-cols,.orow{grid-template-columns:56px 1fr 1.6fr 44px 56px auto}
+.ocell{display:flex;align-items:center;gap:6px;flex-direction:column;min-width:0}
+.ocell .prev{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;color:#f5eedf;font-family:var(--serif);font-size:18px;background-size:cover;background-position:center;box-shadow:inset 0 0 0 1px rgba(255,248,230,.25)}
+.ocell .fileIn{font-size:10px;width:60px;color:var(--muted)}
+.orow .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.orow .acts .sm{font:inherit;font-size:12px;border:1px solid var(--line);background:#fff;border-radius:9px;padding:6px 8px;color:var(--ink)}
+.orow .acts .sm.red{color:#a33d2f}
+@media (max-width:620px){.op-cols{display:none}.orow{grid-template-columns:56px 1fr 1fr 44px 56px}.orow .acts{grid-column:1/-1;justify-content:flex-start}}
+</style>
+</head>
+<body>
+
+<!-- 1. 선택 -->
+<section id="choose" class="screen on" aria-label="홈 화면 선택">
+  <h1>어떤 홈 화면으로 볼까요?</h1>
+  <p class="sub">고른 홈 화면이 전체 화면으로 열립니다.</p>
+  <div class="picks">
+    <button class="pick" data-kind="ios" type="button">
+      <span class="mini ios"><span class="dyn"></span><span class="mw"></span><span class="mg"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="md"></span></span>
+      <b>아이폰 홈</b><small>iOS 스타일</small>
+    </button>
+    <button class="pick" data-kind="sam" type="button">
+      <span class="mini sam"><span class="mw"></span><span class="mg"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="msb"></span><span class="md"></span></span>
+      <b>삼성 홈</b><small>One UI 스타일</small>
+    </button>
+  </div>
+  <button class="guide-link" id="guideLink" type="button">홈화면에 앱으로 추가하는 법</button>
+  <button class="guide-link" id="opLoginBtn2" type="button">운영자 로그인</button>
+</section>
+
+<!-- 2. 로그인 (일반 방문자) -->
+<section id="login" class="screen" aria-label="로그인">
+  <form class="lcard" id="loginForm" autocomplete="off">
+    <h2>로그인</h2>
+    <p class="sub">준회원 비밀번호 4자리를 넣어 주세요.</p>
+    <label>비밀번호 (숫자 4자리)<input name="pw" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required></label>
+    <p class="err" id="loginErr"></p>
+    <div class="lrow">
+      <button type="button" class="btn ghost" id="backChoose">선택으로</button>
+      <button type="submit" class="btn">들어가기</button>
+    </div>
+    <button type="button" class="btn ghost" id="opLoginBtn">운영자 로그인</button>
+  </form>
+</section>
+
+<!-- 3. 설치 안내 -->
+<section id="guide" class="screen" aria-label="홈 화면에 추가하는 법">
+  <div class="gwrap">
+    <div class="ghead"><h1>홈 화면에 앱으로 추가하는 법</h1><button class="btn ghost" id="guideBack" type="button">뒤로</button></div>
+    <div class="gtabs">
+      <button type="button" data-g="ios" class="on">아이폰</button>
+      <button type="button" data-g="sam">삼성 폰</button>
+    </div>
+    <div class="gcard" id="guideCard"></div>
+    <p class="gnote">이 페이지는 인터넷 주소(https로 시작하는 주소)로 열어야 추가할 수 있습니다. 메뉴 이름은 기기와 브라우저 버전에 따라 조금 다를 수 있어요. 추가된 아이콘을 누르면 주소창 없이 앱처럼 열립니다.</p>
+  </div>
+</section>
+
+<!-- 4. 전체 홈 화면 -->
+<section id="home" class="screen ios" aria-label="홈 화면">
+  <div class="island"></div>
+  <div class="punch"></div>
+  <div class="status" id="statusBar" title="눌러서 메뉴 열기"><span class="clk"></span><span class="sicons" id="sicons"></span></div>
+  <div class="optag">운영자 모드</div>
+  <div class="pages" id="pages"></div>
+  <div class="dots" id="dots"></div>
+  <div class="sbar" aria-label="검색">
+    <span class="sbar-ios"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg><span>검색</span></span>
+    <span class="sbar-sam"><span class="gl"><b>G</b><i>o</i><em>o</em><b>g</b><i>l</i><s>e</s></span><span class="sbar-txt"></span>
+      <svg class="mic" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285f4" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="#4285f4" stroke-width="2.2" d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8"/><path fill="none" stroke="#ea4335" stroke-width="2.2" d="M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8"/><path fill="none" stroke="#34a853" stroke-width="2.2" d="M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16"/><path fill="none" stroke="#fbbc05" stroke-width="2.2" d="M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><circle cx="12" cy="12" r="2.6" fill="#5f6368"/></svg>
+    </span>
+  </div>
+  <div class="dock" id="dock"></div>
+  <div class="sdock" id="sdock"></div>
+  <div class="homebar"></div>
+  <div class="navbar" aria-hidden="true">
+    <svg viewBox="0 0 24 24"><path d="M4 6v12M8 6v12M12 6v12M16 6v12"/></svg>
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/></svg>
+    <svg viewBox="0 0 24 24"><path d="M14.5 6 8.5 12l6 6"/></svg>
+  </div>
+</section>
+
+<!-- 5. 운영자 화면 -->
+<section id="op" class="screen" aria-label="운영자 화면">
+  <div class="ophead"><h1>운영자 화면</h1><button class="btn ghost" id="opBack" type="button">홈으로</button></div>
+  <div class="oppanel">
+    <p class="sub">여기서 저장을 누르면 <b>모든 방문자의 홈 화면</b>에 똑같이 적용됩니다. 저장하기 전에는 아무에게도 보이지 않아요.</p>
+    <div id="opWarn"></div>
+    <div class="op-cols"><span>아이콘</span><span>이름</span><span>사이트 주소</span><span>색</span><span>숫자</span><span></span></div>
+    <div id="oplist"></div>
+    <div class="op-actions">
+      <button class="btn" id="opSave" type="button">모두에게 저장</button>
+      <button class="btn ghost" id="opAdd" type="button">앱 추가</button>
+      <button class="btn ghost" id="opRevert" type="button">되돌리기</button>
+    </div>
+  </div>
+</section>
+
+<!-- 상태바 시트 -->
+<div class="sheet" id="sheet" role="dialog" aria-modal="true">
+  <div class="sb">
+    <h3 id="sheetTitle">홈 화면</h3>
+    <button type="button" data-act="ios">아이폰 홈으로 보기</button>
+    <button type="button" data-act="sam">삼성 홈으로 보기</button>
+    <button type="button" data-act="guide">홈 화면에 앱으로 추가하는 법</button>
+    <button type="button" data-act="oplogin" id="sheetOpLogin">운영자 로그인</button>
+    <button type="button" data-act="op" id="sheetOp" hidden>운영자 화면</button>
+    <button type="button" data-act="opout" id="sheetOpOut" hidden>운영자 나가기</button>
+    <button type="button" class="red" data-act="logout" id="sheetLogout">로그아웃</button>
+    <button type="button" data-act="close">닫기</button>
+  </div>
+</div>
+
+<!-- 앱 추가 창 (운영자, 홈 화면의 + 에서) -->
+<div class="modal" id="modal" role="dialog" aria-modal="true">
+  <form class="box" id="addForm">
+    <h3>앱 추가</h3>
+    <label>사이트 주소<input name="url" type="text" placeholder="https://cafe.daum.net/abc" required></label>
+    <label>이름 (비우면 주소로 정해요)<input name="name" maxlength="8" placeholder="예: 우리 카페"></label>
+    <label>아이콘 사진 (선택)<input name="icon" type="file" accept="image/*"></label>
+    <label>색깔<div class="sw" id="swatches"></div></label>
+    <p class="err" id="addErr"></p>
+    <div class="row"><button type="button" class="btn ghost" id="cancelBtn">취소</button><button type="submit" class="btn">모두에게 추가</button></div>
+  </form>
+</div>
+
+<!-- 운영자 로그인 창 -->
+<div class="modal" id="opModal" role="dialog" aria-modal="true">
+  <form class="box" id="opForm" autocomplete="off">
+    <h3>운영자 로그인</h3>
+    <label>운영자 비밀번호<input name="pw" type="password" inputmode="numeric" maxlength="4" required></label>
+    <p class="err" id="opErr"></p>
+    <div class="row"><button type="button" class="btn ghost" id="opCancel">취소</button><button type="submit" class="btn">확인</button></div>
+  </form>
+</div>
+
+<div id="toast" role="status"></div>
+
+<script>
+/* =========================================================
+   1) 서버 주소 (운영자 앱 목록을 모든 사람에게 나눠 주는 곳)
+   구글 앱스크립트를 웹 앱으로 배포한 뒤 나온 주소(…/exec)를 넣으세요.
+   비워 두면 아래 기본 목록만 보이고, 운영자 저장도 되지 않습니다.
+   ========================================================= */
+const API_URL = 'https://script.google.com/macros/s/AKfycbzw3Wu2hWTJ3zQhjvfTGeDxm4CX4SIRSe15iQMXJWAywh4VBWmFX9MNW8wsDfyItb8ZYg/exec';
+
+/* 2) 처음 한 번만 쓰는 기본 목록 (서버에 저장된 목록이 없을 때 보입니다) */
+const SITES = [
+  { id:'s1', name:'카페',     url:'', color:'#5d6b4c', badge:12 },
+  { id:'s2', name:'스태프방', url:'', color:'#2f4a6b', badge:3 },
+  { id:'s3', name:'밀정수다', url:'', color:'#6b3a4a' },
+  { id:'s4', name:'굿즈',     url:'', color:'#a2643c' },
+  { id:'s5', name:'일정',     url:'', color:'#7a6a45' },
+  { id:'s6', name:'메모',     url:'', color:'#3f3f3c' },
+  { id:'s7', name:'여행',     url:'', color:'#3d6e6a', badge:1 },
+  { id:'s8', name:'공지',     url:'', color:'#8a3b33' }
+];
+const SWATCHES = ['#5d6b4c','#2f4a6b','#6b3a4a','#a2643c','#7a6a45','#3f3f3c','#3d6e6a','#8a3b33'];
+const MAX_APPS = 60;
+
+const KEY_CACHE = 'home-apps-cache', KEY_MEMO = 'home-memo';
+const KEY_SESSION = 'home-session', KEY_ACCOUNTS = 'home-accounts', KEY_KIND = 'home-kind', OP_KEY = 'home-op-pw';
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+
+let APPS = [];          // 지금 보이는 전체 목록 (숨긴 것 포함)
+let DRAFT = [];         // 운영자 화면에서 고치는 중인 목록
+let serverOk = false;   // 서버에서 목록을 받았는지
+
+/* ---------- 운영자 상태 (이 탭에서만 유지, 탭을 닫으면 사라짐) ---------- */
+function opPw(){ try { return sessionStorage.getItem(OP_KEY) || ''; } catch { return ''; } }
+function isOp(){ return !!opPw(); }
+function setOp(pw){ try { pw ? sessionStorage.setItem(OP_KEY, pw) : sessionStorage.removeItem(OP_KEY); } catch {} }
+
+/* ---------- 서버 통신 ---------- */
+function normalize(a){
+  return {
+    id: String(a.id || ('a' + Date.now() + Math.random().toString(36).slice(2,6))),
+    name: String(a.name || '').slice(0, 8),
+    url: String(a.url || ''),
+    color: /^#[0-9a-f]{6}$/i.test(a.color || '') ? a.color : '#5d6b4c',
+    badge: a.badge > 0 ? Math.min(999, Math.floor(a.badge)) : undefined,
+    hidden: !!a.hidden,
+    icon: (typeof a.icon === 'string' && a.icon) ? a.icon : undefined
+  };
+}
+async function fetchApps(){
+  if (!API_URL) return null;
+  const r = await fetch(API_URL + (API_URL.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' });
+  const j = await r.json();
+  if (!j.ok) throw new Error('bad');
+  return (j.apps === null || j.apps === undefined ? SITES : j.apps).map(normalize);
+}
+async function postApi(body){
+  const r = await fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(body)
+  });
+  return r.json();
+}
+async function initApps(){
+  const cached = load(KEY_CACHE, null);
+  APPS = (Array.isArray(cached) && cached.length ? cached : SITES).map(normalize);
+  renderHome();
+  try {
+    const remote = await fetchApps();
+    if (remote) {
+      APPS = remote; serverOk = true;
+      save(KEY_CACHE, APPS);
+      renderHome();
+      if ($('#op').classList.contains('on')) renderOp();
+    }
+  } catch { /* 연결 실패: 저장된 목록 그대로 */ }
+}
+/* 운영자가 저장: 목록 전체를 서버에 올리면 모든 방문자에게 적용됩니다 */
+async function pushApps(list){
+  if (!API_URL) { toast('서버 주소(API_URL)가 아직 없어서 저장할 수 없어요.'); return false; }
+  const pw = opPw();
+  if (!pw) { toast('운영자 로그인이 필요해요.'); return false; }
+  if (list.length > MAX_APPS) { toast('앱은 ' + MAX_APPS + '개까지만 넣을 수 있어요.'); return false; }
+  try {
+    const j = await postApi({ action: 'save', pw, apps: list.map(normalize) });
+    if (!j.ok) {
+      if (j.error === 'wrong-pw') { setOp(''); toast('운영자 비밀번호가 맞지 않아요. 다시 로그인해 주세요.'); }
+      else if (j.error === 'icon-too-big') toast('사진이 너무 커요. 다른 사진으로 해 주세요.');
+      else toast('저장하지 못했어요. 잠시 뒤 다시 해 주세요.');
+      return false;
+    }
+    APPS = (j.apps || list).map(normalize); serverOk = true;
+    save(KEY_CACHE, APPS);
+    renderHome();
+    if ($('#op').classList.contains('on')) renderOp();
+    toast('모든 사람의 홈 화면에 적용했어요.');
+    return true;
+  } catch {
+    toast('인터넷 연결을 확인해 주세요.');
+    return false;
+  }
+}
+
+/* ---------- 상태바 아이콘 ---------- */
+const SIG = `<svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>`;
+const WIFI = `<svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5 5.6 8.9a3.4 3.4 0 0 1 4.8 0L8 11.5zM2.9 6.4a7.2 7.2 0 0 1 10.2 0l-1.4 1.4a5.2 5.2 0 0 0-7.4 0L2.9 6.4zM.8 4.3a10.2 10.2 0 0 1 14.4 0l-1.4 1.4a8.2 8.2 0 0 0-11.6 0L.8 4.3z"/></svg>`;
+const BAT = `<svg class="batteryIcon" width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.6" fill="none" stroke="#fff" stroke-opacity=".45"/><rect x="2" y="2" width="18" height="9" rx="2.2"/><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2z" fill-opacity=".45"/></svg>`;
+function statusIcons(){ return `<span style="display:inline-flex">${SIG}</span><span style="display:inline-flex">${WIFI}</span>${BAT}<span class="bpct">100%</span>`; }
+
+/* ---------- 홈 화면 그리기 ---------- */
+const initial = s => [...String(s).replace(/\s/g,'')][0] || '?';
+/* 아이콘 안에 이름 전체가 들어가도록 글자 크기를 이름 길이에 맞춤 */
+function nameSize(n){ const l = [...String(n || '')].length; return l <= 2 ? '22px' : l === 3 ? '17px' : l === 4 ? '14px' : l <= 6 ? '12px' : '10.5px'; }
+function visibleApps(){ return APPS.filter(a => !a.hidden); }
+function appEl(a){
+  const el = document.createElement('a');
+  el.className = 'app'; el.href = a.url || '#'; el.target = '_blank'; el.rel = 'noopener'; el.dataset.id = a.id;
+  el.innerHTML = '<span class="ic"></span><span class="nm"></span>';
+  const ic = el.querySelector('.ic');
+  if (a.icon) {
+    ic.classList.add('img');
+    const im = document.createElement('img'); im.src = a.icon; im.alt = ''; ic.appendChild(im);
+  } else {
+    ic.style.setProperty('--c', a.color || '#5d6b4c');
+    ic.textContent = a.name || '?';
+    ic.style.fontSize = nameSize(a.name);
+    ic.style.padding = '0 4px';
+    ic.style.lineHeight = '1.08';
+    ic.style.wordBreak = 'keep-all';
+  }
+  if (a.badge) { const b = document.createElement('span'); b.className = 'badge'; b.textContent = a.badge; ic.appendChild(b); }
+  el.querySelector('.nm').textContent = a.name;
+  el.addEventListener('click', e => { if (!a.url) { e.preventDefault(); toast(a.name + ' 주소가 아직 없어요.'); } });
+  return el;
+}
+function addEl(){
+  const el = document.createElement('a');
+  el.className = 'app add'; el.href = '#';
+  el.innerHTML = '<span class="ic">+</span><span class="nm">추가</span>';
+  el.addEventListener('click', e => { e.preventDefault(); openAdd(); });
+  return el;
+}
+function widgetEl(){
+  const w = document.createElement('div');
+  w.className = 'widget';
+  w.innerHTML = '<div class="wd"></div><div class="wt"></div><div class="memo" contenteditable="true" spellcheck="false" aria-label="메모"></div>';
+  const memo = w.querySelector('.memo');
+  memo.textContent = load(KEY_MEMO, '오늘 더 이상 이벤트 없음');
+  memo.addEventListener('input', e => save(KEY_MEMO, e.target.textContent));
+  updateWidget(w);
+  return w;
+}
+/* 한국 시간(Asia/Seoul) 기준으로 현재 날짜·시각을 읽는다. 기기 시간대와 상관없이 항상 한국 시간으로 표시 */
+function seoul(){
+  const parts = new Intl.DateTimeFormat('en-US', {timeZone:'Asia/Seoul', year:'numeric', month:'numeric', day:'numeric', weekday:'short', hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false}).formatToParts(new Date());
+  const o = {}; parts.forEach(x => o[x.type] = x.value);
+  const dowMap = {Sun:0, Mon:1, Tue:2, Wed:3, Thu:4, Fri:5, Sat:6};
+  return {y:+o.year, m:+o.month, d:+o.day, dow:dowMap[o.weekday], h:(+o.hour) % 24, mi:+o.minute, s:+o.second};
+}
+function updateWidget(w){
+  const d = seoul(), days = ['일','월','화','수','목','금','토'];
+  const hh = String(d.h).padStart(2,'0'), mm = String(d.mi).padStart(2,'0');
+  const wt = w.querySelector('.wt'), wd = w.querySelector('.wd');
+  const isIos = $('#home').classList.contains('ios');
+  if (isIos) {
+    if (wd) wd.textContent = days[d.dow] + '요일';
+    if (wt) wt.textContent = String(d.d);
+  } else {
+    if (wt) wt.textContent = hh + ':' + mm;
+    if (wd) wd.textContent = d.m + '월 ' + d.d + '일 (' + days[d.dow] + ')';
+  }
+}
+function tick(){
+  const d = seoul();
+  const t = String(d.h).padStart(2,'0') + ':' + String(d.mi).padStart(2,'0');
+  $$('.clk').forEach(c => c.textContent = t);
+  $$('.widget').forEach(updateWidget);
+}
+function chunk(arr, first, rest){
+  const pages = []; let i = 0;
+  pages.push(arr.slice(i, i + first)); i += first;
+  while (i < arr.length){ pages.push(arr.slice(i, i + rest)); i += rest; }
+  return pages;
+}
+function renderHome(){
+  const home = $('#home'), pages = $('#pages'), dots = $('#dots'), dock = $('#dock'), sdock = $('#sdock');
+  const kind = load(KEY_KIND, 'ios');
+  home.classList.toggle('ios', kind === 'ios');
+  home.classList.toggle('sam', kind === 'sam');
+  home.classList.toggle('op', isOp());
+  $('#sicons').innerHTML = statusIcons();
+  const apps = visibleApps();
+  const dockApps = apps.slice(0, 4), gridApps = apps.slice(4);
+  pages.innerHTML = ''; dots.innerHTML = ''; dock.innerHTML = ''; sdock.innerHTML = '';
+  const isSam = kind === 'sam';
+  const groups = isSam ? chunk(gridApps, 15, 25) : chunk(gridApps, 12, 16);
+  groups.forEach((g, idx) => {
+    const p = document.createElement('div');
+    p.className = 'page';
+    if (idx === 0) p.appendChild(widgetEl());
+    g.forEach(a => p.appendChild(appEl(a)));
+    if (isOp() && idx === groups.length - 1) p.appendChild(addEl());
+    pages.appendChild(p);
+    dots.appendChild(document.createElement('i'));
+  });
+  if (dots.firstChild) dots.firstChild.classList.add('on');
+  dockApps.forEach(a => { dock.appendChild(appEl(a)); sdock.appendChild(appEl(a)); });
+  if (isOp()) { while (dock.children.length < 4) { dock.appendChild(addEl()); sdock.appendChild(addEl()); } }
+  bindPages();
+  tick();
+}
+function bindPages(){
+  const pagesEl = $('#pages'), dotsEl = $('#dots');
+  const update = () => {
+    const w = pagesEl.clientWidth || 1, idx = Math.round(pagesEl.scrollLeft / w);
+    [...dotsEl.children].forEach((d, i) => d.classList.toggle('on', i === idx));
+  };
+  pagesEl.onscroll = update;
+  update();
+}
+
+/* ---------- 설치 안내 ---------- */
+const GUIDE = {
+  ios: {
+    title: '아이폰 (사파리)',
+    steps: [
+      ['사파리로 여세요', '아이폰 기본 브라우저인 사파리에서 이 홈 화면 주소를 엽니다. 카카오톡 같은 앱 안의 브라우저에서는 메뉴가 없을 수 있어요.'],
+      ['공유 버튼을 누르세요', '화면 아래(또는 주소창 근처)에 있는 공유 버튼을 누릅니다. 네모 상자에서 화살표가 위로 빠져나오는 아이콘이에요.'],
+      ['"홈 화면에 추가"를 고르세요', '공유 메뉴를 아래로 밀어서 "홈 화면에 추가"를 누릅니다. 목록에 없으면 "더 보기"를 눌러 찾아보세요.'],
+      ['오른쪽 위 "추가"를 누르세요', '이름을 확인하고 "추가"를 누르면 홈 화면에 아이콘이 생깁니다.'],
+      ['아이콘으로 열어 보세요', '새로 생긴 아이콘을 누르면 주소창 없이 앱처럼 전체 화면으로 열립니다.']
+    ]
+  },
+  sam: {
+    title: '삼성 폰 (삼성 인터넷)',
+    steps: [
+      ['삼성 인터넷으로 여세요', '갤럭시 기본 브라우저인 삼성 인터넷에서 이 홈 화면 주소를 엽니다.'],
+      ['메뉴를 여세요', '화면 아래쪽 오른쪽의 메뉴 버튼(≡, 세 줄)을 누릅니다.'],
+      ['"페이지 추가"를 고르세요', '메뉴에서 "페이지 추가"를 누른 뒤 "홈 화면"을 고릅니다. 버전에 따라 "홈 화면에 추가"로 적혀 있을 수 있어요.'],
+      ['이름을 정하고 추가하세요', '이름을 확인한 뒤 "추가"를 누르면 홈 화면에 아이콘이 생깁니다.'],
+      ['구글 크롬을 쓰신다면', '크롬 오른쪽 위의 세 점(⋮) 메뉴를 누른 뒤 "홈 화면에 추가" 또는 "앱 설치"를 누르면 됩니다.']
+    ]
+  }
+};
+let guideKind = 'ios';
+function renderGuide(kind){
+  if (kind === 'ios' || kind === 'sam') guideKind = kind;
+  const g = GUIDE[guideKind];
+  $$('.gtabs button').forEach(b => b.classList.toggle('on', b.dataset.g === guideKind));
+  const card = $('#guideCard');
+  card.innerHTML = '';
+  const h = document.createElement('h2'); h.textContent = g.title;
+  const ol = document.createElement('ol'); ol.className = 'gsteps';
+  g.steps.forEach(([t, d]) => {
+    const li = document.createElement('li');
+    const box = document.createElement('div');
+    const b = document.createElement('b'); b.textContent = t;
+    const s = document.createElement('span'); s.textContent = d;
+    box.append(b, s); li.appendChild(box); ol.appendChild(li);
+  });
+  card.append(h, ol);
+}
+$$('.gtabs button').forEach(b => b.addEventListener('click', () => {
+  guideKind = b.dataset.g;
+  location.hash = 'guide/' + guideKind;
+  renderGuide(guideKind);
+}));
+$('#guideBack').addEventListener('click', () => { location.hash = session() ? 'home' : 'choose'; });
+$('#guideLink').addEventListener('click', () => { location.hash = 'guide/ios'; });
+
+/* ---------- 화면 전환 ---------- */
+const SCREENS = ['choose','login','guide','home','op'];
+function show(id){
+  SCREENS.forEach(s => $('#' + s).classList.toggle('on', s === id));
+  document.body.style.background = id === 'home' ? 'transparent' : 'var(--bg)';
+  document.documentElement.classList.toggle('on-home', id === 'home');
+}
+function session(){ return load(KEY_SESSION, null); }
+function route(){
+  const [head, sub] = (location.hash || '').replace('#','').split('/');
+  if (head === 'guide') { renderGuide(sub); show('guide'); return; }
+  if (head === 'op') {
+    if (!isOp()) { show('choose'); openOpLogin(); return; }
+    renderOp(); show('op'); return;
+  }
+  if (head === 'home') {
+    if (!session()) { location.hash = 'login'; return; }
+    if (sub === 'ios' || sub === 'sam') save(KEY_KIND, sub);
+    renderHome(); show('home'); return;
+  }
+  if (head === 'login') {
+    if (session()) { location.hash = 'home'; return; }
+    show('login'); return;
+  }
+  show('choose');
+}
+window.addEventListener('hashchange', route);
+
+/* 선택 */
+$$('.pick').forEach(b => b.addEventListener('click', () => {
+  save(KEY_KIND, b.dataset.kind);
+  location.hash = session() ? 'home/' + b.dataset.kind : 'login';
+}));
+$('#backChoose').addEventListener('click', () => { location.hash = 'choose'; });
+
+/* 로그인: 준회원 비밀번호만 입력하면 들어갑니다 (이름 없음, 처음 만들기 없음) */
+const MEMBER_PW = '2391';
+$('#loginForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target;
+  const pw = f.pw.value.trim();
+  const err = $('#loginErr');
+  if (pw !== MEMBER_PW) { err.textContent = '비밀번호가 맞지 않아요.'; f.pw.select(); return; }
+  save(KEY_SESSION, { member: true });
+  err.textContent = '';
+  f.reset();
+  location.hash = 'home/' + load(KEY_KIND, 'ios');
+  toast('어서 오세요.');
+});
+
+/* 운영자 로그인: 비밀번호는 서버가 확인합니다 */
+function openOpLogin(){
+  const f = $('#opForm'); f.reset(); $('#opErr').textContent = '';
+  $('#opModal').classList.add('on'); f.pw.focus();
+}
+function closeOpLogin(){ $('#opModal').classList.remove('on'); }
+$('#opCancel').addEventListener('click', () => { closeOpLogin(); if (!isOp()) location.hash = session() ? 'home' : 'choose'; });
+$('#opModal').addEventListener('click', e => { if (e.target.id === 'opModal') { closeOpLogin(); if (!isOp()) location.hash = session() ? 'home' : 'choose'; } });
+$('#opForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const pw = e.target.pw.value.trim();
+  const err = $('#opErr');
+  if (!API_URL) { err.textContent = '서버 주소(API_URL)를 먼저 넣어야 운영자 로그인을 할 수 있어요.'; return; }
+  err.textContent = '확인하는 중...';
+  try {
+    const j = await postApi({ action: 'check', pw });
+    if (!j.ok) { err.textContent = '비밀번호가 맞지 않아요.'; e.target.pw.select(); return; }
+    setOp(pw);
+    if (!session()) save(KEY_SESSION, { op: true });
+    closeOpLogin();
+    toast('운영자로 들어왔어요.');
+    location.hash = 'op';
+    route();
+  } catch {
+    err.textContent = '인터넷 연결을 확인해 주세요.';
+  }
+});
+
+$('#opLoginBtn').addEventListener('click', () => openOpLogin());
+$('#opLoginBtn2').addEventListener('click', () => openOpLogin());
+
+/* 상태바 누르면 메뉴 */
+$('#statusBar').addEventListener('click', () => {
+  const s = session();
+  $('#sheetTitle').textContent = '홈 화면';
+  $('#sheetOp').hidden = !isOp();
+  $('#sheetOpOut').hidden = !isOp();
+  $('#sheetOpLogin').hidden = isOp();
+  $('#sheetLogout').hidden = !s;
+  $('#sheet').classList.add('on');
+});
+$('#sheet').addEventListener('click', e => {
+  if (e.target.id === 'sheet') { $('#sheet').classList.remove('on'); return; }
+  const act = e.target.dataset && e.target.dataset.act;
+  if (!act) return;
+  $('#sheet').classList.remove('on');
+  if (act === 'ios' || act === 'sam') { save(KEY_KIND, act); location.hash = 'home/' + act; renderHome(); show('home'); }
+  if (act === 'guide') { location.hash = 'guide/' + (load(KEY_KIND, 'ios')); }
+  if (act === 'oplogin') { openOpLogin(); }
+  if (act === 'op') { location.hash = 'op'; route(); }
+  if (act === 'opout') { setOp(''); renderHome(); toast('운영자 모드를 껐어요.'); }
+  if (act === 'logout') { setOp(''); save(KEY_SESSION, null); location.hash = 'choose'; toast('로그아웃 했어요.'); }
+});
+$('#opBack').addEventListener('click', () => { location.hash = 'home/' + load(KEY_KIND, 'ios'); });
+
+/* ---------- 아이콘 사진 줄이기 (작은 jpeg 로 저장) ---------- */
+function fileToIcon(file){
+  return new Promise((resolve, reject) => {
+    if (!file) return resolve('');
+    const src = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const S = 120, c = document.createElement('canvas');
+      c.width = S; c.height = S;
+      const m = Math.min(img.width, img.height);
+      c.getContext('2d').drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, S, S);
+      let out = '';
+      for (const q of [0.8, 0.6, 0.45]) { out = c.toDataURL('image/jpeg', q); if (out.length <= 7300) break; }
+      URL.revokeObjectURL(src);
+      out.length <= 7300 ? resolve(out) : reject(new Error('big'));
+    };
+    img.onerror = () => { URL.revokeObjectURL(src); reject(new Error('img')); };
+    img.src = src;
+  });
+}
+function hostOf(u){ try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } }
+function fixUrl(u){ u = (u || '').trim(); if (u && !/^https?:\/\//i.test(u)) u = 'https://' + u; return u; }
+
+/* ---------- 운영자 화면 ---------- */
+function renderOp(){
+  if (!DRAFT.length && APPS.length) DRAFT = APPS.map(a => ({ ...a }));
+  const warn = $('#opWarn');
+  warn.innerHTML = API_URL ? '' : '<p class="warn">서버 주소(API_URL)가 아직 없어서 저장할 수 없어요. 코드 맨 위의 API_URL에 주소를 넣어야 합니다.</p>';
+  const box = $('#oplist'); box.innerHTML = '';
+  DRAFT.forEach((a, i) => box.appendChild(opRow(a, i)));
+  if (!DRAFT.length) box.innerHTML = '<p class="sub" style="margin:8px 0">아직 앱이 없어요. "앱 추가"를 눌러 주세요.</p>';
+}
+function opRow(a, i){
+  const row = document.createElement('div');
+  row.className = 'orow';
+  row.innerHTML =
+    '<div class="ocell"><span class="prev"></span><input type="file" accept="image/*" class="fileIn" aria-label="아이콘 사진"></div>' +
+    '<input name="name" maxlength="8" aria-label="이름" placeholder="이름">' +
+    '<input name="url" aria-label="사이트 주소" placeholder="https://사이트주소">' +
+    '<input name="color" type="color" aria-label="색깔">' +
+    '<input name="badge" type="number" min="0" max="999" aria-label="알림 숫자" placeholder="없음">' +
+    '<div class="acts"><label class="chk"><input type="checkbox" name="hidden" style="width:auto">숨김</label>' +
+    '<button type="button" class="sm" data-a="noicon">아이콘 지우기</button><button type="button" class="sm red" data-a="del">삭제</button></div>';
+  const prev = row.querySelector('.prev');
+  const paintPrev = () => {
+    const d = DRAFT[i]; if (!d) return;
+    if (d.icon) { prev.style.background = ''; prev.style.backgroundImage = `url("${d.icon}")`; prev.textContent = ''; }
+    else { prev.style.backgroundImage = 'none'; prev.style.background = d.color || '#5d6b4c'; prev.textContent = d.name || '?'; prev.style.fontSize = nameSize(d.name); }
+  };
+  row.querySelector('[name=name]').value = a.name || '';
+  row.querySelector('[name=url]').value = a.url || '';
+  row.querySelector('[name=color]').value = a.color || '#5d6b4c';
+  row.querySelector('[name=badge]').value = a.badge || '';
+  row.querySelector('[name=hidden]').checked = !!a.hidden;
+  const sync = () => {
+    const d = DRAFT[i]; if (!d) return;
+    const url = fixUrl(row.querySelector('[name=url]').value);
+    d.url = url;
+    d.name = (row.querySelector('[name=name]').value.trim() || hostOf(url)).slice(0, 8);
+    d.color = row.querySelector('[name=color]').value;
+    const bn = parseInt(row.querySelector('[name=badge]').value, 10);
+    d.badge = isNaN(bn) || bn <= 0 ? undefined : bn;
+    d.hidden = row.querySelector('[name=hidden]').checked;
+    paintPrev();
+  };
+  paintPrev();
+  row.querySelectorAll('input:not(.fileIn)').forEach(inp => inp.addEventListener('change', sync));
+  row.querySelector('.fileIn').addEventListener('change', async e => {
+    sync();
+    try { DRAFT[i].icon = await fileToIcon(e.target.files[0]); paintPrev(); toast('아이콘을 넣었어요. 모두에게 저장을 눌러 주세요.'); }
+    catch { toast('이 사진은 쓸 수 없어요. 다른 사진으로 해 주세요.'); e.target.value = ''; }
+  });
+  row.querySelector('[data-a=noicon]').addEventListener('click', () => { sync(); DRAFT[i].icon = undefined; renderOp(); });
+  row.querySelector('[data-a=del]').addEventListener('click', () => { sync(); DRAFT.splice(i, 1); renderOp(); });
+  return row;
+}
+$('#opAdd').addEventListener('click', () => {
+  DRAFT.push(normalize({ id: 'a' + Date.now(), name: '', url: '', color: SWATCHES[DRAFT.length % SWATCHES.length] }));
+  renderOp();
+});
+$('#opRevert').addEventListener('click', () => { DRAFT = APPS.map(a => ({ ...a })); renderOp(); toast('저장된 목록으로 되돌렸어요.'); });
+$('#opSave').addEventListener('click', async () => {
+  $$('#oplist .orow').forEach(row => row.querySelector('input[name=name]').dispatchEvent(new Event('change')));
+  if (DRAFT.some(a => !a.name)) { toast('이름도 주소도 없는 앱이 있어요. 주소를 넣어 주세요.'); return; }
+  const ok = await pushApps(DRAFT);
+  if (ok) DRAFT = APPS.map(a => ({ ...a }));
+});
+
+/* ---------- 앱 추가 (홈 화면의 + : 운영자만 보임, 주소만 넣어도 됨) ---------- */
+let pickedColor = SWATCHES[0];
+const modal = $('#modal'), addForm = $('#addForm');
+function openAdd(){
+  if (!isOp()) { toast('운영자만 앱을 추가할 수 있어요.'); return; }
+  pickedColor = SWATCHES[0]; addForm.reset(); $('#addErr').textContent = '';
+  const sw = $('#swatches'); sw.innerHTML = '';
+  SWATCHES.forEach(c => {
+    const b = document.createElement('button'); b.type = 'button'; b.style.background = c;
+    if (c === pickedColor) b.classList.add('on');
+    b.addEventListener('click', () => { pickedColor = c; [...sw.children].forEach(x => x.classList.toggle('on', x === b)); });
+    sw.appendChild(b);
+  });
+  modal.classList.add('on');
+  addForm.querySelector('[name=url]').focus();
+}
+$('#cancelBtn').addEventListener('click', () => modal.classList.remove('on'));
+modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('on'); });
+addForm.addEventListener('submit', async e => {
+  e.preventDefault();
+  const url = fixUrl(addForm.querySelector('[name=url]').value);
+  const err = $('#addErr');
+  if (!hostOf(url)) { err.textContent = '사이트 주소를 넣어 주세요. 예: cafe.daum.net/abc'; return; }
+  const name = (addForm.querySelector('[name=name]').value.trim() || hostOf(url)).slice(0, 8);
+  err.textContent = '저장하는 중...';
+  let icon = '';
+  try { icon = await fileToIcon(addForm.querySelector('[name=icon]').files[0]); }
+  catch { err.textContent = '이 사진은 쓸 수 없어요. 다른 사진으로 해 주세요.'; return; }
+  const app = normalize({ id: 'a' + Date.now(), name, url, color: pickedColor, icon: icon || undefined });
+  const ok = await pushApps([...APPS, app]);
+  if (ok) { modal.classList.remove('on'); DRAFT = []; }
+  else err.textContent = '추가하지 못했어요. 운영자 로그인과 주소를 확인해 주세요.';
+});
+
+/* ---------- 토스트 ---------- */
+let toastT = null;
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.style.display = 'block';
+  clearTimeout(toastT); toastT = setTimeout(() => { t.style.display = 'none'; }, 2600);
+}
+
+/* ---------- 설치 (오프라인/앱 설치용) ---------- */
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+
+/* ---------- 시작 ---------- */
+initApps();
+route();
+tick();
+setInterval(tick, 1000);
+</script>
+</body>
+</html>
